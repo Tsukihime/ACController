@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AVEX AC-07CH Vita</title>
+    <style>
+      body {
+        font: 14px Arial, sans-serif;
+        background-color: #f0f0f0;
+        color: #333;
+        margin: 0;
+        padding: 10px;
+      }
+
+      .container {
+        max-width: 500px;
+        margin: 0 auto;
+        background: white;
+        padding: 20px;
+        border-radius: 12px;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+      }
+
+      .header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+
+      h1 {
+        font-size: 18px;
+        margin: 0;
+        color: #333;
+      }
+
+      .nav-link {
+        color: #28a745;
+        text-decoration: none;
+        font-weight: bold;
+      }
+
+      .nav-link:hover {
+        text-decoration: underline;
+      }
+
+      .temp-display {
+        text-align: center;
+        background: #fafafa;
+        padding: 20px;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        margin-bottom: 20px;
+      }
+
+      .target-temp {
+        font-size: 48px;
+        font-weight: bold;
+        color: #28a745;
+      }
+
+      .current-temp {
+        font-size: 14px;
+        color: #666;
+        margin-top: 5px;
+      }
+
+      .control-group {
+        margin-bottom: 20px;
+      }
+
+      .control-label {
+        font-weight: bold;
+        margin-bottom: 8px;
+        display: block;
+      }
+
+      input[type="range"] {
+        width: 100%;
+        margin: 10px 0;
+      }
+
+      .btn-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .btn-grid.two-cols {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      button {
+        padding: 12px 8px;
+        background: #e0e0e0;
+        color: #333;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.1s ease;
+      }
+
+      button:hover {
+        background: #d5d5d5;
+      }
+
+      button.active {
+        color: white;
+        border-color: transparent;
+      }
+
+      button[data-power].active { background: #dc3545; }
+      button[data-mode="cool"].active { background: #007bff; }
+      button[data-mode="heat"].active { background: #fd7e14; }
+      button[data-mode="auto"].active { background: #28a745; }
+      button[data-mode="dry"].active { background: #6f42c1; }
+      button[data-mode="fan_only"].active { background: #17a2b8; }
+      
+      button[data-fan].active, button[data-swing].active { background: #28a745; }
+
+      hr {
+        border: 0;
+        height: 2px;
+        background: linear-gradient(to right, rgba(40,167,69,0), rgba(40,167,69,1), rgba(40,167,69,0));
+        margin: 20px 0;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        body {
+          background-color: #121212;
+          color: #e0e0e0;
+        }
+
+        h1 { color: #fff; }
+
+        .container {
+          background: #1e1e1e;
+          box-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .temp-display {
+          background: #252525;
+          border-color: #444;
+        }
+
+        .current-temp { color: #aaa; }
+
+        button {
+          background: #333;
+          color: #e0e0e0;
+          border-color: #444;
+        }
+
+        button:hover {
+          background: #444;
+        }
+
+        button.active {
+          color: #fff;
+        }
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 8px;
+        background: #ccc;
+        border-radius: 4px;
+        outline: none;
+        margin: 15px 0;
+      }
+
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #28a745;
+        cursor: pointer;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+      }
+
+      input[type="range"]::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        border: none;
+        border-radius: 50%;
+        background: #28a745;
+        cursor: pointer;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+      }
+
+      @media (prefers-color-scheme: dark) {
+        input[type="range"] {
+          background: #444;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+          background: #218838;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+          background: #218838;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <div class="header-row">
+        <h1>AVEX AC-07CH Vita</h1>
+        <a href="/settings" class="nav-link">Настройки ⚙️</a>
+      </div>
+
+      <div class="temp-display">
+        <div class="target-temp"><span id="targetTempText">--</span>°C</div>
+        <div class="current-temp">🏠 В помещении: <span id="currentTempText">--</span>°C</div>
+      </div>
+
+      <div class="control-group">
+        <div class="btn-grid two-cols">
+          <button type="button" id="powerOnBtn" data-mode="auto">⏻ Включить</button>
+          <button type="button" id="powerOffBtn" data-mode="off">Выключить</button>
+        </div>
+      </div>
+
+      <hr>
+
+      <div class="control-group">
+        <label class="control-label" for="temp">Целевая температура:</label>
+        <input type="range" id="temp" min="16" max="32" step="1" value="22">
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Режим работы:</span>
+        <div class="btn-grid">
+          <button type="button" data-mode="cool">Охлаждение</button>
+          <button type="button" data-mode="heat">Обогрев</button>
+          <button type="button" data-mode="auto">Авто</button>
+          <button type="button" data-mode="dry">Осушение</button>
+          <button type="button" data-mode="fan_only">Вентилятор</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Скорость вентилятора:</span>
+        <div class="btn-grid">
+          <button type="button" data-fanspeed="auto">Авто</button>
+          <button type="button" data-fanspeed="low">Низкая</button>
+          <button type="button" data-fanspeed="medium">Средняя</button>
+          <button type="button" data-fanspeed="high">Высокая</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <span class="control-label">Качание жалюзи:</span>
+        <div class="btn-grid two-cols">
+          <button type="button" data-swing="on">Вкл</button>
+          <button type="button" data-swing="off">Выкл</button>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      document.addEventListener('DOMContentLoaded', () => {
+        const tempSlider = document.getElementById('temp');
+        const targetTempText = document.getElementById('targetTempText');
+        const currentTempText = document.getElementById('currentTempText');
+
+        function updateUI(state) {
+          if (state.target_temp) {
+            targetTempText.textContent = state.target_temp;
+            tempSlider.value = state.target_temp;
+          }
+          if (state.current_temp) {
+            currentTempText.textContent = Math.round(state.current_temp * 10) / 10;
+          }
+
+          document.querySelectorAll('button[data-mode], button[data-fanspeed], button[data-swing]')
+                  .forEach(btn => btn.classList.remove('active'));
+
+          if (state.mode) {
+            const modeBtn = document.querySelector(`button[data-mode="${state.mode}"]`);
+            if (modeBtn) modeBtn.classList.add('active');
+            
+            const powerBtn = document.getElementById(state.mode === 'off' ? 'powerOffBtn' : 'powerOnBtn');
+            if (powerBtn) powerBtn.classList.add('active');
+          }
+          
+          if (state.fan_mode) {
+            const fanBtn = document.querySelector(`button[data-fanspeed="${state.fan_mode}"]`);
+            if (fanBtn) fanBtn.classList.add('active');
+          }
+          if (state.swing) {
+            const swingBtn = document.querySelector(`button[data-swing="${state.swing}"]`);
+            if (swingBtn) swingBtn.classList.add('active');
+          }
+        }
+
+        async function fetchState() {
+          try {
+            const response = await fetch('/accontrol');
+            if (response.ok) {
+              const state = await response.json();
+              updateUI(state);
+            }
+          } catch (err) {
+            console.error('Ошибка получения состояния AC:', err);
+          }
+        }
+
+        async function sendCommand(paramName, paramValue) {
+          const params = new URLSearchParams();
+          params.append(paramName, paramValue);
+
+          try {
+            const response = await fetch('/accontrol', {
+              method: 'POST',
+              body: params
+            });
+            if (response.ok) {
+              const updatedState = await response.json();
+              updateUI(updatedState);
+            }
+          } catch (err) {
+            console.error('Ошибка отправки команды AC:', err);
+          }
+        }
+
+        document.querySelectorAll('button[data-mode]').forEach(btn => {
+          btn.addEventListener('click', () => sendCommand('mode', btn.dataset.mode));
+        });
+
+        document.querySelectorAll('button[data-fanspeed]').forEach(btn => {
+          btn.addEventListener('click', () => sendCommand('fanspeed', btn.dataset.fanspeed));
+        });
+
+        document.querySelectorAll('button[data-swing]').forEach(btn => {
+          btn.addEventListener('click', () => sendCommand('swing', btn.dataset.swing));
+        });
+
+        tempSlider.addEventListener('change', () => {
+          targetTempText.textContent = tempSlider.value;
+          sendCommand('temp', tempSlider.value);
+        });
+
+        tempSlider.addEventListener('input', () => {
+          targetTempText.textContent = tempSlider.value;
+        });
+
+        fetchState();
+        setInterval(fetchState, 5000);
+      });
+    </script>
+  </body>
+</html>
