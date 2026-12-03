@@ -1,8 +1,6 @@
 #include "AvexIR.h"
 #include <IRutils.h>
 
-#include "MQTT.h"
-
 AvexIR::AvexIR(uint8_t IRReceiverPin, uint8_t IRTransmitterPin) 
     : irsend(IRTransmitterPin, false, false)
     , irrecv(IRReceiverPin, 256)

@@ -1,5 +1,8 @@
 #include "AvexAC.h"
-#include "MQTT.h"
+#include "Config.h"
+#include <MqttConnectionManager.h>
+
+extern MqttConnectionManager mqtt;
 
 AvexAC::AvexAC(uint8_t IRReceiverPin, uint8_t IRTransmitterPin)
     : ir(IRReceiverPin, IRTransmitterPin)
@@ -115,21 +118,26 @@ float AvexAC::getCurrentTemp() {
     return current_temp;
 }
 
+void sendACState(const String &name, const String &value) {
+    String topic = Config::getMqttPrefix() + "state/" + name;
+    mqtt.publish(topic.c_str(), value.c_str());
+}
+
 void AvexAC::sendStateMQTT() {
     String mode = power ? hvacModeToStr(this->mode) : "off";
-    MQTT::sendACState("mode", mode);
+    sendACState("mode", mode);
 
     String temp = String(temperature);
-    MQTT::sendACState("temp", temp);
+    sendACState("temp", temp);
 
     String fanspeed = fanModeToStr(fan_mode);
-    MQTT::sendACState("fanspeed", fanspeed);
+    sendACState("fanspeed", fanspeed);
 
     String s_swing = swing ? "on" : "off";
-    MQTT::sendACState("swing", s_swing);
+    sendACState("swing", s_swing);
 
     String s_temp = String(getCurrentTemp(), 1);
-    MQTT::sendACState("current_temp", s_temp);
+    sendACState("current_temp", s_temp);
 }
 
 void AvexAC::handleCommand(String &command, String &argument) {

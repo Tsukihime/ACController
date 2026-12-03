@@ -8,13 +8,14 @@
 #include <OneWire.h>
 #include <DallasTemperature.h>
 
-#include "mqtt.h"
 #include "AvexAC.h"
 #include "Config.h"
 
 #include <ApSettingsManager.h>
+#include <MqttConnectionManager.h>
 
 ApSettingsManager apManager;
+MqttConnectionManager mqtt;
 
 const uint8_t IRReceiverPin = 3;
 const uint8_t IRTransmitterPin = 4;
@@ -121,6 +122,79 @@ void setupACWebpage() {
     });
 }
 
+static void publishDiscovery() {
+    String json = R"({"device": {
+        "identifiers": ")" + Config::getDeviceId() + R"(",
+        "name": "AC Controller",
+        "manufacturer": "Tsukihime",
+        "model": "ESP32 AC Controller",
+        "sw_version": "0.1"
+    },
+    "origin": {
+        "name": "ESP32 AC Controller",
+        "sw_version": "0.9",
+        "support_url": "https://github.com/Tsukihime/ACController"
+    },
+    "cmps": {
+        "climate_ac": {
+            "~": ")" + Config::getMqttPrefix() + R"(",
+            "platform": "climate",
+            "unique_id": "CH-AC07CHVITA-0417-P4-S0051_)" + Config::getDeviceId() + R"(",
+            "icon": "mdi:air-conditioner",
+            "name": "AVEX AC-07CH Vita",
+            "modes": ["off", "auto", "cool", "heat", "dry", "fan_only"],
+            "fan_modes": ["auto", "low", "medium", "high"],
+            "swing_modes": ["on", "off"],
+            "power_command_topic": "~commands/power",
+            "mode_command_topic": "~commands/mode",
+            "mode_state_topic": "~state/mode",
+            "temperature_command_topic": "~commands/temp",
+            "temperature_state_topic": "~state/temp",
+            "fan_mode_command_topic": "~commands/fanspeed",
+            "fan_mode_state_topic": "~state/fanspeed",
+            "swing_mode_command_topic": "~commands/swing",
+            "swing_mode_state_topic": "~state/swing",
+            "current_temperature_topic": "~state/current_temp",
+            "min_temp": 16, "max_temp": 32, "temp_step": 1, "retain": false
+        },
+        "sensor_temp": {
+            "~": ")" + Config::getMqttPrefix() + R"(",
+            "platform": "sensor",
+            "unique_id": "HVAC_temp_)" + Config::getDeviceId() + R"(",
+            "name": "Temperature",
+            "state_topic": "~state/current_temp",
+            "unit_of_measurement": "°C",
+            "device_class": "temperature",
+            "expire_after": 600,
+            "value_template": "{{ value | round(1) }}"
+        }
+    }
+})";
+
+    String topic = "homeassistant/device/avex_aircon_" + Config::getDeviceId() + "/config";
+    mqtt.publish(topic.c_str(), json.c_str(), true);
+}
+
+void onMessageArrived(const char *p_topic, const uint8_t *p_payload, unsigned int p_length) {
+    char c_payload[p_length + 1]; // +1 for null terminated string
+    memcpy(c_payload, p_payload, p_length);
+    c_payload[p_length] = 0; // null terminator
+
+    String payload = String(c_payload);
+    String topic = String(p_topic);
+
+    Serial.println("messageArrived:");
+    Serial.println("  " + topic + " -> " + payload);
+    
+    String ac_commands_suffix = "commands/";
+    int suffix_offset = topic.indexOf(ac_commands_suffix);
+
+    if (suffix_offset != -1) {
+        String command = topic.substring(suffix_offset + ac_commands_suffix.length());
+        ac.handleCommand(command, payload);
+    }
+}
+
 void setup() {
     Serial.begin(115200);
     Serial.println();
@@ -140,17 +214,23 @@ void setup() {
 
     setupACWebpage();
 
-    MQTT::init(
+    String mqttClientId = Config::getDeviceName() + "-" + Config::getDeviceId();
+    mqtt.begin(
         apManager.getParameter("mqttServer").c_str(), 
-        apManager.getParameter("mqttPort").toInt(), 
+        apManager.getParameter("mqttPort").toInt(),
+        mqttClientId.c_str(),
         apManager.getParameter("mqttLogin").c_str(), 
         apManager.getParameter("mqttPassword").c_str()
     );
+    mqtt.onConnect(publishDiscovery);
+
+    String topic = Config::getMqttPrefix() + "commands/#";
+    mqtt.subscribe(topic.c_str(), [](const char* topic, const uint8_t* payload, unsigned int length) {
+        onMessageArrived(topic, payload, length);
+    });
 
     ArduinoOTA.setHostname(Config::getDeviceName().c_str());
     ArduinoOTA.begin();
-
-    MQTT::setACCommandCallback([](String &command, String &argument) { ac.handleCommand(command, argument); });
 
     initSensor();
     ticker.attach(1, updateState);
@@ -159,6 +239,6 @@ void setup() {
 void loop() {
     apManager.handle();
     ArduinoOTA.handle();
-    MQTT::loop();
+    mqtt.loop();
     ac.loop();
 }
